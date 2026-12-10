@@ -11,7 +11,7 @@ response = client.chat.completions.create(
     messages=[
         {
             "role": "user",
-            "context": "Hay There!"
+            "content": "Hay There!"
         }
     ]
 )
