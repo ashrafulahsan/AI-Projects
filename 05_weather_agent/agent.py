@@ -4,12 +4,15 @@ from openai import OpenAI
 from pydantic import BaseModel, Field
 from typing import Optional
 import requests
-
 import json
+import os
 
 load_dotenv()
 
 client = OpenAI()
+
+def run_command(cmd: str):
+    result = os.system(cmd)
 
 def get_weather(city: str):
     url = f"https://wttr.in/{city}?format=%C+%t"
@@ -20,7 +23,8 @@ def get_weather(city: str):
     return "Something went wrong"
 
 available_tools = {
-    "get_weather": get_weather
+    "get_weather": get_weather,
+    "run_command": run_command
 }
 
 
@@ -42,7 +46,8 @@ SYSTEM_PROMPT = """
 
     Available Tools:
     - get_weather(city: str): Takes city name as an input string and returns the weather information about the city.
-
+    - run_command(cmd: str): Takes a command as an input string and executes it in the system shell.
+    
     Example 1:
     START: Hey, Can you solve 2 + 3 * 5 / 10
     PLAN: { "step": "PLAN": "content": "Seems like user is interested in math problem" }
