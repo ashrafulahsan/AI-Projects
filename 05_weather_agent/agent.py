@@ -1,6 +1,8 @@
 # Chain Of Thought Prompting
 from dotenv import load_dotenv
 from openai import OpenAI
+from pydantic import BaseModel, Field
+from typing import Optional
 import requests
 
 import json
@@ -67,6 +69,13 @@ SYSTEM_PROMPT = """
 
 print("\n\n\n")
 
+class MyOutputFormat(BaseModel):
+    step: str = Field(..., description="The step of the process: START, PLAN, OUTPUT, TOOL")
+    content: Optional[str] = Field(None, description="The content of the message")
+    tool: Optional[str] = Field(None, description="The tool to be called")
+    input: Optional[str] = Field(None, description="The input for the tool")
+    output: Optional[str] = Field(None, description="The output from the tool")
+
 message_history = [
     { "role": "system", "content": SYSTEM_PROMPT },
 ]
@@ -76,24 +85,22 @@ while True:
     message_history.append({ "role": "user", "content": user_query })
 
     while True:
-        response = client.chat.completions.create(
+        response = client.chat.completions.parse(
             model="gpt-4o",
-            response_format={"type": "json_object"},
+            response_format=MyOutputFormat,
             messages=message_history
         )
 
-        raw_result = response.choices[0].message.content
-        message_history.append({"role": "assistant", "content": raw_result})
+        parsed_result = response.choices[0].message.parsed
+        message_history.append({"role": "assistant", "content": parsed_result.model_dump_json()})
 
-        parsed_result = json.loads(raw_result)
-
-        if parsed_result.get("step") == "START":
-            print("🔥", parsed_result.get("content"))
+        if parsed_result.step == "START":
+            print("🔥", parsed_result.content)
             continue
 
-        if parsed_result.get("step") == "TOOL":
-            tool_to_call = parsed_result.get("tool")
-            tool_input = parsed_result.get("input")
+        if parsed_result.step == "TOOL":
+            tool_to_call = parsed_result.tool
+            tool_input = parsed_result.input
             print(f"🛠️ Calling tool: {tool_to_call} with input: {tool_input}")
 
             tool_response = available_tools[tool_to_call](tool_input)
@@ -110,12 +117,12 @@ while True:
             continue
         
 
-        if parsed_result.get("step") == "PLAN":
-            print("🧠", parsed_result.get("content"))
+        if parsed_result.step == "PLAN":
+            print("🧠", parsed_result.content)
             continue
 
-        if parsed_result.get("step") == "OUTPUT":
-            print("🤖", parsed_result.get("content"))
+        if parsed_result.step == "OUTPUT":
+            print("🤖", parsed_result.content)
             break
 
     print("\n\n\n")
