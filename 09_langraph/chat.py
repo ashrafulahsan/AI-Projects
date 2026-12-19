@@ -1,7 +1,18 @@
+from dotenv import load_dotenv
 from typing_extensions import TypedDict
 from typing import Annotated
 from langgraph.graph.message import add_messages
 from langgraph.graph import StateGraph, START, END
+from langchain.chat_models import init_chat_model
+
+load_dotenv()
+
+llm = init_chat_model(
+    model="gpt-4o-mini",
+    temperature=0.7, 
+    max_tokens=500,
+    model_provider="openai"
+)
 
 
 class State(TypedDict):
@@ -9,8 +20,8 @@ class State(TypedDict):
 
 
 def chatbot(state: State):
-    print("\n\nChatbot Node: Received state:", state)
-    return {"messages": ["Hi, This is a message from ChatBot Node"]}
+    response = llm.invoke(state.get("messages"))
+    return {"messages": [response]}
 
 
 def samplenode(state: State):
